@@ -1,12 +1,30 @@
-# Thoracic disease detection from chest X-rays
+# Thoracic disease detection from chest X-rays and CT scans
 
 **Columbia University · Computer vision and advanced deep learning · 2024–2025**
 
-How sensitive is a chest X-ray classifier to the measurements that accompany an image? We built a model with two inputs and tested it by keeping the images fixed while repeatedly changing the simulated measurements.
+Our first study asked how a convolutional network and a vision transformer performed on chest X-rays and CT scans. We then explored how much a classifier's predictions changed when the same X-rays were paired with different simulated measurements.
 
-[Research paper](docs/research-paper.pdf) · [Presentation](docs/presentation.pdf) · [ResNet-50 experiment](notebooks/resnet50.ipynb) · [Backbone experiments](notebooks/multimodal-backbones.ipynb)
+| Semester | Study materials | Notebooks |
+| --- | --- | --- |
+| 1 · 2024 · Image classification | [Paper](docs/2024-research-paper.pdf) · [Slides](docs/2024-presentation.pdf) | [ResNet-50](notebooks/2024-resnet50.ipynb) · [ViT-B/32](notebooks/2024-vit-b32.ipynb) |
+| 2 · 2025 · Multimodal classification | [Paper](docs/research-paper.pdf) · [Slides](docs/presentation.pdf) | [ResNet-50 with synthetic inputs](notebooks/resnet50.ipynb) · [Alternative backbones](notebooks/multimodal-backbones.ipynb) |
 
-## Results at a glance
+## Semester 1 · How did performance vary by image type?
+
+For [*Comparing the Application of CNN & ViT Models in a Clinical Setting*](docs/2024-research-paper.pdf), we grouped 15,000 images into six categories and split them into training, validation and test sets in an 80/10/10 ratio. Each model trained on both modalities. We evaluated CT scans and chest X-rays separately.
+
+| Test images | ResNet-50 accuracy | ViT-B/32 accuracy | ResNet-50 macro F1 | ViT-B/32 macro F1 |
+| --- | ---: | ---: | ---: | ---: |
+| CT (643) | 86% | 89% | 0.87 | 0.90 |
+| Chest X-ray (857) | 86% | 87% | 0.87 | 0.86 |
+
+The original classification reports show a trade-off. On X-rays, ViT-B/32 had slightly higher overall accuracy, but ResNet-50 identified 53% of images labeled *Lesions* compared with 40% for ViT-B/32. On CT scans, the corresponding recalls were 63% and 65%. The two models used image-level splits, and the original file lists are unavailable to verify identical splits or patient separation.
+
+**Team.** Hamza Gayurzoda collected COVID-19 images and optimized the ResNet-50 model that Youssf Hegazy initially trained. Ahmad Khalil trained the initial ViT-B/32 and Ahmed Mahmud optimized it. All four authors contributed to data collection. Section 7 of the paper details each contribution.
+
+## Semester 2 · How sensitive was the classifier to synthetic inputs?
+
+The second study used a different label set and X-rays only for the experiment below. Its accuracy cannot be compared directly with the first study's results.
 
 The ResNet-50 model averaged **93.1% accuracy** across 30 passes over the same 1,001 held-out images. The standard deviation across passes was 0.2 percentage points. Each pass used the same checkpoint and a new draw of synthetic inputs.
 
@@ -22,11 +40,7 @@ Rows show the reference label. Columns show the prediction. The labels follow th
 
 **Interpretation.** Overall accuracy varied little when the simulated inputs changed. The default generator samples independently of the images and labels, so this experiment cannot establish whether measured patient data would help. A stronger comparison would use paired patient data, a patient-level split, and a separately trained image-only baseline. This is academic work with no clinical validation.
 
-## How the project evolved
-
-**2024 · Image-only models.** Our first study compared convolutional networks and vision transformers on chest X-rays and CT scans. The 2025 paper cites that internal report as *Comparing the Application of CNN & ViT Models in a Clinical Setting* by A. Mahmud, A. Khalil, Y. Hegazy and H. Gayurzoda. The original 2024 report is outside this repository.
-
-**2025 · Multimodal models.** We explored ways to combine images with synthetic measurements. Hamza Gayurzoda researched convolutional models and trained and optimized ResNet-50. Yousif Alozairi worked on ViT-B/16 and Youssf Hegazy worked on EfficientNetV2-S. Both also contributed to data collection.
+**Team.** Hamza Gayurzoda researched convolutional networks and optimized ResNet-50. Yousif Alozairi worked on ViT-B/16 and Youssf Hegazy worked on EfficientNetV2-S. Both also contributed to data collection.
 
 | Component | Implementation in the ResNet-50 notebook |
 | --- | --- |
@@ -39,20 +53,26 @@ The [paper](docs/research-paper.pdf) covers a broader eight-class study and disc
 
 ## Running the notebooks
 
-You can read the saved aggregate results directly on GitHub. For a new training run, use Python 3.11 or 3.12 and choose one environment. From the repository root, run the following commands.
+You can read the saved reports directly on GitHub without installing anything. For training, use Python 3.11 or 3.12, open the repository root in a terminal and choose the environment for your notebook. The first run downloads pretrained weights. Both semesters use notebooks with a working directory of `notebooks/`.
 
-```bash
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install -r requirements.txt
-jupyter lab notebooks/resnet50.ipynb
-```
+### Prepare your images
 
-For the PyTorch prototype, use a separate environment with `requirements-torch.txt` and open `notebooks/multimodal-backbones.ipynb`. Both notebooks assume the kernel starts in `notebooks/`. Initial use of the pretrained backbones requires network access.
+Use appropriately licensed, de-identified PNG or JPEG files. The papers list the original sources. The dataset, exact split manifests and trained weights are excluded. Use separate roots for each semester, or set the environment variables below before launching Jupyter.
 
-Supply your own appropriately licensed, de-identified image files under `data-set/`, or set `XRAY_DATA` to an absolute directory before launching Jupyter. Place PNG or JPEG files directly inside each class folder. The recorded ResNet-50 run used these folders:
+- **Semester 1** uses `THORACIC_DATA` (default `data/2024/`). Place images in `<class>/CT/` and `<class>/X-Ray/` for each of the six classes. Include enough examples for the stratified split and both test reports.
+- **Semester 2** uses `XRAY_DATA` (default `data-set/`). Place images directly under each class, with no modality subdirectory.
 
 ```text
+data/2024/
+├── Covid/
+│   ├── CT/
+│   └── X-Ray/
+├── Healthy/
+├── Lesions/
+├── Lung Cancer/
+├── Pneumonia/
+└── Unknown/
+
 data-set/
 ├── Bronchitis/
 ├── COVID-19/
@@ -63,8 +83,32 @@ data-set/
 └── Viral Pneumonia/
 ```
 
-The paper lists the source datasets. The original image collection, split manifest and trained weights are unavailable here. The example images embedded in the paper and slides illustrate the study. Expect new results to vary with the files, their order, random inputs and training environment. The ResNet notebook loads images into memory, so the full experiment requires several gigabytes of RAM.
+### TensorFlow · ResNet-50
+
+```bash
+python3 -m venv .venv-tf
+source .venv-tf/bin/activate
+python -m pip install -r requirements.txt
+jupyter lab notebooks/2024-resnet50.ipynb
+```
+
+For the 2025 experiment, open `notebooks/resnet50.ipynb` instead. Both ResNet notebooks hold preprocessed images in memory and require several gigabytes of RAM.
+
+### PyTorch · ViT and other backbones
+
+In a fresh terminal at the repository root, run the following commands.
+
+```bash
+python3 -m venv .venv-torch
+source .venv-torch/bin/activate
+python -m pip install -r requirements-torch.txt
+jupyter lab notebooks/2024-vit-b32.ipynb
+```
+
+For the 2025 prototype, open `notebooks/multimodal-backbones.ipynb` instead. The full 2024 ViT search trains nine configurations before continued training.
 
 ## About this release
 
-These notebooks are edited for readability. The ResNet-50 notebook preserves selected evaluation outputs from the original run. The PyTorch notebook uses the team's consolidated training code with folder-based class counts. The dependency lists are for a new environment, not a record of the original versions. The paper retains the authors’ contributions with student identifiers removed.
+The notebooks preserve selected historical outputs. The public 2024 editions use configurable data paths and sorted file lists, initialize a missing ResNet backbone, and copy the best ViT weights before continuing training. The 2025 PyTorch prototype uses the team's consolidated training code. Re-running these editions can produce different results. The dependencies describe a new environment, not the original package versions.
+
+The authors are credited in both papers. The public copies omit student IDs. The 2024 slide deck was compressed and excludes one slide showing private correspondence. No class recordings are included.
